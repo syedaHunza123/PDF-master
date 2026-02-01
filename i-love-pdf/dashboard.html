@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - PDFMaster</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-navy: #1a2332;
+            --secondary-coral: #ff6b6b;
+            --accent-sage: #95a5a6;
+            --text-charcoal: #2c3e50;
+            --bg-warm: #fefefe;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-warm);
+            color: var(--text-charcoal);
+        }
+        
+        .font-display { font-family: 'Inter', sans-serif; font-weight: 700; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, var(--secondary-coral), var(--accent-sage));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .nav-blur {
+            backdrop-filter: blur(10px);
+            background: rgba(254, 254, 254, 0.9);
+        }
+        
+        .sidebar {
+            background: linear-gradient(135deg, var(--primary-navy), #2c3e50);
+        }
+        
+        .sidebar-item {
+            transition: all 0.2s ease;
+        }
+        
+        .sidebar-item:hover {
+            background-color: rgba(255, 107, 107, 0.1);
+            transform: translateX(4px);
+        }
+        
+        .sidebar-item.active {
+            background-color: var(--secondary-coral);
+            color: white;
+        }
+        
+        .stat-card {
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(26, 35, 50, 0.1);
+        }
+        
+        .activity-item {
+            transition: all 0.2s ease;
+        }
+        
+        .activity-item:hover {
+            background-color: rgba(26, 35, 50, 0.02);
+        }
+        
+        .reveal-dashboard {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        
+        .reveal-dashboard.revealed {
+            opacity: 1;
+            transform: translateY(0);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 nav-blur border-b border-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <a href="index.html" class="font-display text-2xl text-primary-navy">
+                        PDF<span class="gradient-text">Master</span>
+                    </a>
+                </div>
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="index.html" class="text-gray-700 hover:text-secondary-coral transition-colors">Home</a>
+                    <a href="tools.html" class="text-gray-700 hover:text-secondary-coral transition-colors">Tools</a>
+                    <a href="about.html" class="text-gray-700 hover:text-secondary-coral transition-colors">About</a>
+                    <a href="dashboard.html" class="text-secondary-coral font-medium">Dashboard</a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <button id="user-menu-button" class="flex items-center space-x-2 text-gray-700 hover:text-secondary-coral transition-colors">
+                            <div class="w-8 h-8 bg-secondary-coral rounded-full flex items-center justify-center text-white font-semibold text-sm">
+                                <span id="user-initials">JD</span>
+                            </div>
+                            <span id="user-name">John Doe</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </button>
+                        
+                        <!-- User Menu Dropdown -->
+                        <div id="user-menu-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
+                            <a href="dashboard.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Dashboard</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Profile</a>
+                            <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Settings</a>
+                            <hr class="my-2">
+                            <button onclick="logout()" class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-50">
+                                Sign Out
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="pt-16 min-h-screen">
+        <div class="flex">
+            <!-- Sidebar -->
+            <div class="sidebar w-64 min-h-screen text-white p-6 fixed left-0 top-16">
+                <nav class="space-y-2">
+                    <a href="dashboard.html" class="sidebar-item active flex items-center space-x-3 px-4 py-3 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2H5a2 2 0 00-2-2z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5a2 2 0 012-2h4a2 2 0 012 2v6H8V5z"></path>
+                        </svg>
+                        <span>Dashboard</span>
+                    </a>
+                    
+                    <a href="tools.html" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                        </svg>
+                        <span>Tools</span>
+                    </a>
+                    
+                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <span>My Files</span>
+                    </a>
+                    
+                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                        </svg>
+                        <span>Profile</span>
+                    </a>
+                    
+                    <a href="#" class="sidebar-item flex items-center space-x-3 px-4 py-3 rounded-lg">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                        <span>Settings</span>
+                    </a>
+                </nav>
+            </div>
+
+            <!-- Main Content -->
+            <div class="flex-1 ml-64 p-8">
+                <!-- Welcome Section -->
+                <div class="mb-8 reveal-dashboard">
+                    <h1 class="text-3xl font-display text-primary-navy mb-2" id="welcome-message">
+                        Welcome back, John!
+                    </h1>
+                    <p class="text-gray-600">
+                        Here's what's happening with your PDF tools today.
+                    </p>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="stat-card bg-white rounded-xl p-6 shadow-lg border border-gray-100 reveal-dashboard">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">Files Processed</p>
+                                <p class="text-3xl font-display text-primary-navy">24</p>
+                            </div>
+                            <div class="w-12 h-12 bg-secondary-coral rounded-lg flex items-center justify-center">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <span class="text-green-600 text-sm font-medium">+12%</span>
+                            <span class="text-gray-500 text-sm ml-1">from last week</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card bg-white rounded-xl p-6 shadow-lg border border-gray-100 reveal-dashboard">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">Storage Used</p>
+                                <p class="text-3xl font-display text-primary-navy">2.4 GB</p>
+                            </div>
+                            <div class="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-blue-500 h-2 rounded-full" style="width: 60%"></div>
+                            </div>
+                            <span class="text-gray-500 text-sm">60% of 4 GB</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card bg-white rounded-xl p-6 shadow-lg border border-gray-100 reveal-dashboard">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">Tools Used</p>
+                                <p class="text-3xl font-display text-primary-navy">8</p>
+                            </div>
+                            <div class="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <span class="text-purple-600 text-sm font-medium">Most used: Merge PDF</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card bg-white rounded-xl p-6 shadow-lg border border-gray-100 reveal-dashboard">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">Account Type</p>
+                                <p class="text-3xl font-display text-primary-navy">Pro</p>
+                            </div>
+                            <div class="w-12 h-12 bg-yellow-500 rounded-lg flex items-center justify-center">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <span class="text-gray-500 text-sm">Renews in 15 days</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="grid lg:grid-cols-2 gap-8 mb-8">
+                    <!-- Usage Chart -->
+                    <div class="bg-white rounded-xl p-6 shadow-lg border border-gray-100 reveal-dashboard">
+                        <h3 class="text-lg font-semibold text-primary-navy mb-4">Tool Usage This Month</h3>
+                        <div id="usage-chart" class="h-64"></div>
+                    </div>
+
+                    <!-- Activity Chart -->
+                    <div class="bg-white rounded-xl p-6 shadow-lg border border-gray-100 reveal-dashboard">
+                        <h3 class="text-lg font-semibold text-primary-navy mb-4">Recent Activity</h3>
+                        <div class="space-y-4">
+                            <div class="activity-item flex items-center space-x-4 p-3 rounded-lg">
+                                <div class="w-10 h-10 bg-secondary-coral rounded-lg flex items-center justify-center text-white">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-gray-900">Merged 3 PDF files</p>
+                                    <p class="text-xs text-gray-500">2 hours ago</p>
+                                </div>
+                                <span class="text-xs text-gray-400">2.1 MB</span>
+                            </div>
+
+                            <div class="activity-item flex items-center space-x-4 p-3 rounded-lg">
+                                <div class="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center text-white">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-gray-900">Converted PDF to Word</p>
+                                    <p class="text-xs text-gray-500">5 hours ago</p>
+                                </div>
+                                <span class="text-xs text-gray-400">1.8 MB</span>
+                            </div>
+
+                            <div class="activity-item flex items-center space-x-4 p-3 rounded-lg">
+                                <div class="w-10 h-10 bg-green-500 rounded-lg flex items-center justify-center text-white">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-gray-900">Compressed 2 PDF files</p>
+                                    <p class="text-xs text-gray-500">1 day ago</p>
+                                </div>
+                                <span class="text-xs text-gray-400">Saved 45%</span>
+                            </div>
+
+                            <div class="activity-item flex items-center space-x-4 p-3 rounded-lg">
+                                <div class="w-10 h-10 bg-purple-500 rounded-lg flex items-center justify-center text-white">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                                    </svg>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-gray-900">Edited PDF document</p>
+                                    <p class="text-xs text-gray-500">2 days ago</p>
+                                </div>
+                                <span class="text-xs text-gray-400">3.2 MB</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="bg-white rounded-xl p-6 shadow-lg border border-gray-100 reveal-dashboard">
+                    <h3 class="text-lg font-semibold text-primary-navy mb-6">Quick Actions</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <a href="tools.html#merge" class="block p-4 border border-gray-200 rounded-lg hover:border-secondary-coral hover:bg-red-50 transition-colors text-center">
+                            <div class="text-2xl mb-2">📄</div>
+                            <div class="text-sm font-medium text-gray-900">Merge PDF</div>
+                        </a>
+                        <a href="tools.html#split" class="block p-4 border border-gray-200 rounded-lg hover:border-secondary-coral hover:bg-red-50 transition-colors text-center">
+                            <div class="text-2xl mb-2">✂️</div>
+                            <div class="text-sm font-medium text-gray-900">Split PDF</div>
+                        </a>
+                        <a href="tools.html#compress" class="block p-4 border border-gray-200 rounded-lg hover:border-secondary-coral hover:bg-red-50 transition-colors text-center">
+                            <div class="text-2xl mb-2">🗜️</div>
+                            <div class="text-sm font-medium text-gray-900">Compress</div>
+                        </a>
+                        <a href="tools.html#pdf-to-word" class="block p-4 border border-gray-200 rounded-lg hover:border-secondary-coral hover:bg-red-50 transition-colors text-center">
+                            <div class="text-2xl mb-2">📝</div>
+                            <div class="text-sm font-medium text-gray-900">PDF to Word</div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeDashboard();
+        });
+
+        function initializeDashboard() {
+            checkAuthentication();
+            initializeUserMenu();
+            initializeAnimations();
+            initializeUsageChart();
+            updateUserInfo();
+        }
+
+        function checkAuthentication() {
+            const isLoggedIn = localStorage.getItem('pdfmaster_logged_in');
+            if (isLoggedIn !== 'true') {
+                window.location.href = 'login.html';
+            }
+        }
+
+        function initializeUserMenu() {
+            const userMenuButton = document.getElementById('user-menu-button');
+            const userMenuDropdown = document.getElementById('user-menu-dropdown');
+
+            userMenuButton.addEventListener('click', () => {
+                userMenuDropdown.classList.toggle('hidden');
+            });
+
+            // Close dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!userMenuButton.contains(e.target) && !userMenuDropdown.contains(e.target)) {
+                    userMenuDropdown.classList.add('hidden');
+                }
+            });
+        }
+
+        function initializeAnimations() {
+            anime({
+                targets: '.reveal-dashboard',
+                opacity: [0, 1],
+                translateY: [20, 0],
+                delay: anime.stagger(100),
+                duration: 600,
+                easing: 'easeOutQuart'
+            });
+        }
+
+        function initializeUsageChart() {
+            const chart = echarts.init(document.getElementById('usage-chart'));
+            
+            const option = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{a} <br/>{b}: {c} ({d}%)'
+                },
+                series: [
+                    {
+                        name: 'Tool Usage',
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        center: ['50%', '50%'],
+                        data: [
+                            { value: 8, name: 'Merge PDF', itemStyle: { color: '#ff6b6b' } },
+                            { value: 6, name: 'Compress PDF', itemStyle: { color: '#95a5a6' } },
+                            { value: 4, name: 'PDF to Word', itemStyle: { color: '#1a2332' } },
+                            { value: 3, name: 'Split PDF', itemStyle: { color: '#3498db' } },
+                            { value: 2, name: 'Edit PDF', itemStyle: { color: '#2ecc71' } },
+                            { value: 1, name: 'Others', itemStyle: { color: '#f39c12' } }
+                        ],
+                        emphasis: {
+                            itemStyle: {
+                                shadowBlur: 10,
+                                shadowOffsetX: 0,
+                                shadowColor: 'rgba(0, 0, 0, 0.5)'
+                            }
+                        },
+                        animationType: 'scale',
+                        animationEasing: 'elasticOut'
+                    }
+                ]
+            };
+            
+            chart.setOption(option);
+            
+            // Responsive chart
+            window.addEventListener('resize', () => {
+                chart.resize();
+            });
+        }
+
+        function updateUserInfo() {
+            const userData = localStorage.getItem('pdfmaster_user');
+            if (userData) {
+                const user = JSON.parse(userData);
+                document.getElementById('user-name').textContent = user.name;
+                document.getElementById('user-initials').textContent = user.name.split(' ').map(n => n[0]).join('').toUpperCase();
+                document.getElementById('welcome-message').textContent = `Welcome back, ${user.name.split(' ')[0]}!`;
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('pdfmaster_logged_in');
+            localStorage.removeItem('pdfmaster_remember_me');
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>
